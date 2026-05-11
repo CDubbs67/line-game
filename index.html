@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShapeGrid | Premium Grid Generator</title>
+    <meta name="description" content="A dynamic grid generator that creates irregular shapes and interactive highlights.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Outfit:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="background-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <main class="container">
+        <header>
+            <h1 class="glow-text">Shape<span>Grid</span></h1>
+            <p class="subtitle">Dynamic Irregular Grid System</p>
+        </header>
+
+        <section class="grid-display-card">
+            <div id="grid-container" class="grid-container">
+                <!-- Grid cells will be generated here -->
+            </div>
+        </section>
+
+        <section class="controls-panel">
+            <div class="button-group">
+                <button id="generate-btn" class="btn btn-primary">
+                    <span class="btn-icon">⚡</span> New Blob
+                </button>
+                <button id="highlight-btn" class="btn btn-secondary">
+                    <span class="btn-icon">✨</span> Start Path Fill
+                </button>
+            </div>
+        </section>
+
+        <footer>
+            <p>Designed with Antigravity Performance</p>
+        </footer>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
