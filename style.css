@@ -155,12 +155,91 @@ header {
     z-index: 10;
 }
 
-.grid-cell.path-active {
-    background: var(--accent-secondary);
-    box-shadow: 0 0 15px var(--accent-secondary);
-    border-color: var(--accent-primary);
+/* Loading Overlay */
+.loading-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 10, 15, 0.95);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    opacity: 1;
+    visibility: visible;
+    transition: all 0.5s ease;
+}
+
+.loading-overlay.hidden {
+    opacity: 0;
+    visibility: hidden;
+}
+
+.loader-content {
+    text-align: center;
+}
+
+.spinner {
+    width: 60px;
+    height: 60px;
+    border: 4px solid var(--glass-border);
+    border-top-color: var(--accent-primary);
+    border-radius: 50%;
+    margin: 0 auto 1.5rem;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+.loader-text {
+    font-family: 'Outfit', sans-serif;
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+}
+
+.loader-subtext {
+    color: var(--text-dim);
+    font-size: 0.9rem;
+}
+
+.status-msg {
+    text-align: center;
+    font-size: 1.2rem;
+    font-weight: 600;
+    height: 1.5rem;
+    color: var(--accent-primary);
+}
+
+/* Player Path */
+.grid-cell.player-active {
+    background: var(--accent-primary);
+    box-shadow: 0 0 15px var(--accent-primary);
+    border-color: #fff;
     transform: scale(1.05);
-    transition: all 0.2s ease;
+}
+
+.grid-cell.player-head {
+    background: #fff;
+    box-shadow: 0 0 25px #fff;
+    z-index: 15;
+}
+
+.grid-cell.start-square {
+    border: 2px solid var(--accent-primary);
+    position: relative;
+}
+
+.grid-cell.start-square::after {
+    content: 'S';
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--accent-primary);
 }
 
 .grid-cell:hover {

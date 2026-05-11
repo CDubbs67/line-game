@@ -1,136 +1,201 @@
 document.addEventListener('DOMContentLoaded', () => {
     const gridContainer = document.getElementById('grid-container');
-    const generateBtn = document.getElementById('generate-btn');
-    const highlightBtn = document.getElementById('highlight-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const newGameBtn = document.getElementById('new-game-btn');
+    const loader = document.getElementById('loading-overlay');
+    const statusMsg = document.getElementById('status-msg');
 
     const GRID_SIZE = 15;
-    let blobCells = new Set(); 
-    let isAnimating = false;
+    let blobCells = new Set();
+    let startKey = null;
+    let playerPath = []; 
+    let solutionExists = false;
+    let isGameOver = false;
 
     function init() {
-        generateNewBlob();
+        startNewGame();
         
-        generateBtn.addEventListener('click', () => {
-            if (isAnimating) return;
-            generateNewBlob();
+        newGameBtn.addEventListener('click', startNewGame);
+        resetBtn.addEventListener('click', resetLevel);
+
+        // Interaction logic using pointer events for consistency
+        gridContainer.addEventListener('pointerdown', (e) => {
+            const cell = e.target.closest('.grid-cell.active');
+            if (cell) {
+                cell.setPointerCapture(e.pointerId);
+                handleInput(cell.dataset.x, cell.dataset.y);
+            }
         });
 
-        highlightBtn.addEventListener('click', () => {
-            if (isAnimating) return;
-            startFillAnimation();
+        gridContainer.addEventListener('pointermove', (e) => {
+            if (e.buttons === 1) { // Mouse down or touch drag
+                const cell = document.elementFromPoint(e.clientX, e.clientY)?.closest('.grid-cell.active');
+                if (cell) handleInput(cell.dataset.x, cell.dataset.y);
+            }
         });
+
+        // Prevent context menu to allow smooth dragging on mobile
+        gridContainer.addEventListener('contextmenu', e => e.preventDefault());
     }
 
-    function generateNewBlob() {
-        gridContainer.innerHTML = '';
-        blobCells = new Set();
+    async function startNewGame() {
+        loader.classList.remove('hidden');
+        statusMsg.textContent = 'Generating Level...';
+        statusMsg.style.color = 'var(--text-dim)';
+        
+        await new Promise(r => setTimeout(r, 50));
 
-        const cells = [];
-        gridContainer.style.gridTemplateColumns = `repeat(${GRID_SIZE}, 30px)`;
-        for (let y = 0; y < GRID_SIZE; y++) {
-            for (let x = 0; x < GRID_SIZE; x++) {
-                const cell = document.createElement('div');
-                cell.classList.add('grid-cell');
-                cell.dataset.x = x;
-                cell.dataset.y = y;
-                cell.style.visibility = 'hidden';
-                gridContainer.appendChild(cell);
-                cells.push(cell);
+        blobCells = new Set();
+        playerPath = [];
+        solutionExists = false;
+        isGameOver = false;
+
+        while (!solutionExists) {
+            generateBlobData();
+            const uniqueKeys = Array.from(blobCells);
+            uniqueKeys.sort(() => Math.random() - 0.5);
+
+            for (const key of uniqueKeys) {
+                const path = findHamiltonianPath(key);
+                if (path) {
+                    startKey = key;
+                    solutionExists = true;
+                    break;
+                }
+            }
+            if (!solutionExists) {
+                await new Promise(r => setTimeout(r, 10));
             }
         }
 
+        renderGrid();
+        loader.classList.add('hidden');
+        statusMsg.textContent = 'Draw a path from S to fill the grid!';
+    }
+
+    function generateBlobData() {
+        blobCells = new Set();
         let x = Math.floor(GRID_SIZE / 2);
         let y = Math.floor(GRID_SIZE / 2);
-        const steps = 60; // Reduced for better Hamiltonian path probability
+        const steps = 45 + Math.floor(Math.random() * 20);
 
         for (let i = 0; i < steps; i++) {
-            const key = `${x},${y}`;
-            const cellIndex = y * GRID_SIZE + x;
-            const cell = cells[cellIndex];
-            
-            if (cell && !blobCells.has(key)) {
-                cell.classList.add('active');
-                cell.style.visibility = 'visible';
-                blobCells.add(key);
-            }
-
+            blobCells.add(`${x},${y}`);
             const dir = Math.floor(Math.random() * 4);
             if (dir === 0) x = Math.min(GRID_SIZE - 1, x + 1);
             else if (dir === 1) x = Math.max(0, x - 1);
             else if (dir === 2) y = Math.min(GRID_SIZE - 1, y + 1);
             else if (dir === 3) y = Math.max(0, y - 1);
         }
-
-        const activeElements = document.querySelectorAll('.active');
-        activeElements.forEach((el, index) => {
-            el.style.opacity = '0';
-            el.style.transform = 'scale(0.5)';
-            setTimeout(() => {
-                el.style.opacity = '1';
-                el.style.transform = 'scale(1)';
-            }, index * 8);
-        });
     }
 
-    async function startFillAnimation() {
-        if (blobCells.size === 0) return;
-        isAnimating = true;
-        highlightBtn.disabled = true;
+    function renderGrid() {
+        gridContainer.innerHTML = '';
+        gridContainer.style.gridTemplateColumns = `repeat(${GRID_SIZE}, 30px)`;
 
-        let path = null;
-        const uniqueKeys = Array.from(blobCells);
-        // Shuffle keys so it doesn't always try the same order
-        uniqueKeys.sort(() => Math.random() - 0.5);
-
-        // Try to find a path from EVERY square
-        for (let i = 0; i < uniqueKeys.length; i++) {
-            const startKey = uniqueKeys[i];
-            
-            // Visual feedback: Light up the start candidate briefly
-            resetCells();
-            const [sx, sy] = startKey.split(',').map(Number);
-            const startCell = document.querySelector(`.grid-cell[data-x="${sx}"][data-y="${sy}"]`);
-            if (startCell) startCell.classList.add('lit');
-            
-            // We run the solver. Since it's synchronous, we'll wrap it to not block the UI completely, 
-            // or just let it run if it's fast.
-            path = findHamiltonianPath(startKey);
-            
-            if (path) break;
-
-            // Optional: Pause briefly every few failures to show "searching"
-            if (i % 5 === 0) {
-                await new Promise(r => setTimeout(r, 50));
+        for (let y = 0; y < GRID_SIZE; y++) {
+            for (let x = 0; x < GRID_SIZE; x++) {
+                const key = `${x},${y}`;
+                const cell = document.createElement('div');
+                cell.classList.add('grid-cell');
+                cell.dataset.x = x;
+                cell.dataset.y = y;
+                
+                if (blobCells.has(key)) {
+                    cell.classList.add('active');
+                    if (key === startKey) cell.classList.add('start-square');
+                } else {
+                    cell.style.visibility = 'hidden';
+                }
+                gridContainer.appendChild(cell);
             }
         }
+    }
 
-        if (path) {
-            // Found it! Animate the successful path
-            resetCells(); // Clear the "lit" candidate
-            for (const key of path) {
-                const [x, y] = key.split(',').map(Number);
-                const cell = document.querySelector(`.grid-cell[data-x="${x}"][data-y="${y}"]`);
-                if (cell) cell.classList.add('path-active');
-                await new Promise(r => setTimeout(r, 40));
+    function handleInput(x, y) {
+        if (isGameOver) return;
+        
+        const key = `${x},${y}`;
+        if (!blobCells.has(key)) return;
+
+        // Start point logic
+        if (playerPath.length === 0) {
+            if (key === startKey) {
+                addToPath(key);
             }
-        } else {
-            // Truly impossible for this blob shape: Generate new blob and try again
-            console.log("No Hamiltonian path exists for any start square. Regenerating...");
-            generateNewBlob();
-            setTimeout(() => startFillAnimation(), 800);
             return;
         }
 
-        isAnimating = false;
-        highlightBtn.disabled = false;
+        const lastKey = playerPath[playerPath.length - 1];
+        if (key === lastKey) return;
+
+        // Undo logic
+        if (playerPath.length > 1 && key === playerPath[playerPath.length - 2]) {
+            removeFromPath();
+            return;
+        }
+
+        // Adjacency and overlap check
+        const [lx, ly] = lastKey.split(',').map(Number);
+        const curX = parseInt(x);
+        const curY = parseInt(y);
+        const isNeighbor = Math.abs(lx - curX) + Math.abs(ly - curY) === 1;
+
+        if (isNeighbor && !playerPath.includes(key)) {
+            addToPath(key);
+        }
     }
 
-    function resetCells() {
-        const allCells = document.querySelectorAll('.grid-cell');
-        allCells.forEach(c => {
-            c.classList.remove('lit');
-            c.classList.remove('path-active');
+    function addToPath(key) {
+        playerPath.push(key);
+        const cell = gridContainer.querySelector(`.grid-cell[data-x="${key.split(',')[0]}"][data-y="${key.split(',')[1]}"]`);
+        
+        if (cell) {
+            gridContainer.querySelectorAll('.player-head').forEach(c => c.classList.remove('player-head'));
+            cell.classList.add('player-active', 'player-head');
+        }
+
+        checkWin();
+    }
+
+    function removeFromPath() {
+        const removedKey = playerPath.pop();
+        const cell = gridContainer.querySelector(`.grid-cell[data-x="${removedKey.split(',')[0]}"][data-y="${removedKey.split(',')[1]}"]`);
+        if (cell) {
+            cell.classList.remove('player-active', 'player-head');
+        }
+
+        if (playerPath.length > 0) {
+            const lastKey = playerPath[playerPath.length - 1];
+            const lastCell = gridContainer.querySelector(`.grid-cell[data-x="${lastKey.split(',')[0]}"][data-y="${lastKey.split(',')[1]}"]`);
+            if (lastCell) lastCell.classList.add('player-head');
+        }
+    }
+
+    function resetLevel() {
+        playerPath = [];
+        isGameOver = false;
+        gridContainer.querySelectorAll('.grid-cell').forEach(c => {
+            c.classList.remove('player-active', 'player-head');
         });
+        statusMsg.textContent = 'Draw a path from S to fill the grid!';
+        statusMsg.style.color = 'var(--accent-primary)';
+    }
+
+    function checkWin() {
+        if (playerPath.length === blobCells.size) {
+            isGameOver = true;
+            statusMsg.textContent = 'Level Complete! ✨';
+            statusMsg.style.color = '#00f2ff';
+            
+            // Subtle win animation
+            gridContainer.querySelectorAll('.player-active').forEach((el, i) => {
+                setTimeout(() => {
+                    el.style.filter = 'brightness(1.5)';
+                    setTimeout(() => el.style.filter = '', 200);
+                }, i * 10);
+            });
+        }
     }
 
     function findHamiltonianPath(startKey) {
@@ -138,7 +203,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const path = [startKey];
         const visited = new Set([startKey]);
         let backtracks = 0;
-        const MAX_BACKTRACKS = 20000;
+        const MAX_BACKTRACKS = 8000;
 
         function solve(currKey) {
             if (path.length === target) return true;
@@ -152,28 +217,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 {k: `${x},${y-1}`, x: x, y: y-1}
             ].filter(n => blobCells.has(n.k) && !visited.has(n.k));
 
-            // Heuristic: Warnsdorff's-like (prioritize neighbors with fewer unvisited neighbors)
             neighbors.sort((a, b) => {
-                const countA = countUnvisitedNeighbors(a.x, a.y, visited);
-                const countB = countUnvisitedNeighbors(b.x, b.y, visited);
-                return countA - countB;
+                return countUnvisitedNeighbors(a.x, a.y, visited) - countUnvisitedNeighbors(b.x, b.y, visited);
             });
 
             for (const next of neighbors) {
                 visited.add(next.k);
                 path.push(next.k);
-                
                 if (solve(next.k)) return true;
-                
                 path.pop();
                 visited.delete(next.k);
                 backtracks++;
             }
             return false;
         }
-
-        if (solve(startKey)) return path;
-        return null;
+        return solve(startKey) ? path : null;
     }
 
     function countUnvisitedNeighbors(x, y, visited) {
