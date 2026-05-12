@@ -27,8 +27,12 @@
 
     <main class="container">
         <header>
+            <div class="stats-bar">
+                <div class="coin-display">💰 <span id="coin-count">0</span></div>
+                <button id="shop-btn" class="shop-toggle">🛒 Shop</button>
+            </div>
             <h1 class="glow-text">Shape<span>Grid</span></h1>
-            <p class="subtitle">Dynamic Irregular Grid System</p>
+            <p class="subtitle">Neon Path Challenge</p>
         </header>
 
         <section class="grid-display-card">
@@ -55,6 +59,17 @@
         </footer>
     </main>
 
+    <div id="shop-modal" class="modal">
+        <div class="modal-content shop-modal-content">
+            <header class="modal-header">
+                <h2>Customization Shop</h2>
+                <button id="close-shop" class="close-btn">&times;</button>
+            </header>
+            <div class="shop-grid">
+                <!-- Shop items will be injected here -->
+            </div>
+        </div>
+    </div>
     <script src="app.js"></script>
 </body>
 </html>
